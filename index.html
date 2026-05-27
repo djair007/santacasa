@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visão Crítica do Leito Virtual</title>
+    <!-- Tailwind CSS para Estilização Moderna -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para Visualizações de Gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter para Legibilidade Excepcional -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar para tabelas internas sem quebrar o layout */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen overflow-hidden flex flex-col">
+
+    <!-- Cabeçalho Principal -->
+    <header class="bg-white border-b border-slate-200 px-6 py-4 flex flex-shrink-0 items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-2.5 h-8 bg-rose-600 rounded-full"></div>
+            <div>
+                <h1 class="text-xl font-extrabold tracking-tight text-slate-900">VISÃO CRÍTICA DO LEITO VIRTUAL</h1>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Gestão de Fluxo Assistencial & Gargalos de Internamento</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <!-- Indicador de Status -->
+            <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+                <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span class="text-xs font-bold text-slate-600 uppercase">Monitoramento Ativo</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Corpo Principal do Dashboard -->
+    <main class="flex-1 overflow-hidden grid grid-cols-12 gap-4 p-4">
+        
+        <!-- Coluna da Esquerda (Gráficos Ampliados) -->
+        <section class="col-span-4 flex flex-col gap-4 overflow-hidden h-full">
+            
+            <!-- Painel Gráfico Convênios -->
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col flex-1 min-h-0">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider">Distribuição por Convênio</h3>
+                    <span class="text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-full" id="total-convenios-label">0 Convênios</span>
+                </div>
+                <div class="flex-1 relative min-h-0 flex items-center justify-center">
+                    <canvas id="chartConvenio" class="max-w-full max-h-full"></canvas>
+                </div>
+            </div>
+
+            <!-- Painel Gráfico Serviços/Especialidades -->
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col flex-1 min-h-0">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider">Gargalo por Especialidade</h3>
+                    <span class="text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-full" id="total-especialidades-label">0 Serviços</span>
+                </div>
+                <div class="flex-1 relative min-h-0 flex items-center justify-center">
+                    <canvas id="chartEspecialidade" class="max-w-full max-h-full"></canvas>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Coluna da Direita (KPIs e Tabela de Pacientes) -->
+        <section class="col-span-8 flex flex-col gap-4 overflow-hidden h-full">
+            
+            <!-- Cards de KPI -->
+            <div class="grid grid-cols-4 gap-4 flex-shrink-0">
+                
+                <!-- KPI 1: Total Pacientes -->
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex items-center gap-4">
+                    <div class="p-3 bg-blue-50 text-blue-600 rounded-xl">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    </div>
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Total Geral</span>
+                        <span class="text-2xl font-extrabold text-slate-900" id="kpi-total-pacientes">0</span>
+                    </div>
+                </div>
+
+                <!-- KPI 2: Tempo Médio -->
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex items-center gap-4">
+                    <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Média Espera</span>
+                        <span class="text-2xl font-extrabold text-slate-900" id="kpi-tempo-medio">0.0h</span>
+                    </div>
+                </div>
+
+                <!-- KPI 3: Casos Críticos -->
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex items-center gap-4">
+                    <div class="p-3 bg-rose-50 text-rose-600 rounded-xl">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    </div>
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Críticos (>24h)</span>
+                        <span class="text-2xl font-extrabold text-rose-600" id="kpi-criticos">0</span>
+                    </div>
+                </div>
+
+                <!-- KPI 4: Maior Gargalo -->
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex items-center gap-4">
+                    <div class="p-3 bg-purple-50 text-purple-600 rounded-xl">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                    </div>
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Maior Gargalo</span>
+                        <span class="text-sm font-extrabold text-slate-800 truncate block max-w-[130px]" id="kpi-gargalo">-</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Painel da Tabela Interna -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col flex-1 min-h-0 overflow-hidden">
+                <!-- Cabeçalho de Controle da Tabela -->
+                <div class="px-5 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between flex-shrink-0">
+                    <h2 class="text-sm font-bold text-slate-700 uppercase tracking-wider">Lista Nominal de Espera</h2>
+                    <span class="text-[10px] bg-slate-200 text-slate-700 font-bold px-3 py-1 rounded-full uppercase">Classificado por Tempo de Espera</span>
+                </div>
+
+                <!-- Tabela de Rolagem Independente -->
+                <div class="flex-1 overflow-y-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50 sticky top-0 border-b border-slate-200 z-10 shadow-sm">
+                            <tr>
+                                <th class="px-6 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Atendimento</th>
+                                <th class="px-6 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Convênio</th>
+                                <th class="px-6 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Especialidade / Serviço</th>
+                                <th class="px-6 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Tempo Permanência</th>
+                                <th class="px-6 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Alta Médica</th>
+                                <th class="px-6 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Status Crítico</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body" class="divide-y divide-slate-100">
+                            <!-- Inserido dinamicamente via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Rodapé Operacional -->
+    <footer class="bg-white border-t border-slate-200 px-6 py-2.5 flex items-center justify-between text-[11px] font-bold text-slate-400 flex-shrink-0">
+        <div class="flex gap-6">
+            <span class="flex items-center gap-1.5 text-emerald-600">
+                <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span> 
+                INTEGRAÇÃO ONLINE
+            </span>
+            <span>FONTE: ERP HOSPITALAR - LEITO VIRTUAL</span>
+        </div>
+        <div class="text-slate-400">BI OPERACIONAL © 2026</div>
+    </footer>
+
+    <script>
+        // Dados Operacionais Atualizados em Tempo Real (Base Recente de 11 Pacientes)
+        const rawData = [
+            { id: "9511639", conv: "AMIL", esp: "GERIATRIA", tempo: "3d 01h 02m", h: 73.03, alta: "0 h" },
+            { id: "9511964", conv: "CAPESESP - CAPESAUDE", esp: "GERIATRIA", tempo: "1d 21h 54m", h: 45.90, alta: "0 h" },
+            { id: "9513927", conv: "AMIL", esp: "CARDIOLOGIA", tempo: "0d 21h 15m", h: 21.25, alta: "0 h" },
+            { id: "9514101", conv: "UNIMED", esp: "ANGIOLOGIA", tempo: "0d 16h 22m", h: 16.37, alta: "0 h" },
+            { id: "9514113", conv: "UNIMED", esp: "CARDIOLOGIA", tempo: "0d 15h 36m", h: 15.60, alta: "0 h" },
+            { id: "9514135", conv: "GEAP", esp: "CLINICA MEDICA", tempo: "0d 13h 34m", h: 13.57, alta: "0 h" },
+            { id: "9514161", conv: "MARINHA DO BRASIL - FUSMA", esp: "GERIATRIA", tempo: "0d 10h 23m", h: 10.38, alta: "0 h" },
+            { id: "9514167", conv: "FUNCEF - CAIXA ECONOMICA FEDER", esp: "CLINICA MEDICA", tempo: "0d 08h 56m", h: 8.93, alta: "0 h" },
+            { id: "9514706", conv: "ASSEFAZ - MINISTERIO DA FAZEND", esp: "ORTOPEDIA/TRAUMATOLOGIA", tempo: "0d 04h 59m", h: 4.98, alta: "0 h" },
+            { id: "9514759", conv: "UNIMED", esp: "CARDIOLOGIA", tempo: "0d 04h 47m", h: 4.78, alta: "0 h" },
+            { id: "9514837", conv: "UNIMED", esp: "MEDICINA HIPERBARICA", tempo: "0d 04h 31m", h: 4.52, alta: "0 h" }
+        ];
+
+        // Variáveis globais para os gráficos
+        let chartConvInstance = null;
+        let chartServInstance = null;
+
+        // Função de Inicialização Geral do Dashboard
+        function initDashboard() {
+            // 1. Classificar dados pelo tempo de permanência decrescente
+            rawData.sort((a, b) => b.h - a.h);
+
+            // 2. Renderizar KPIs e Indicadores
+            renderKPIs();
+
+            // 3. Renderizar Tabela de Pacientes
+            renderTable();
+
+            // 4. Renderizar Gráficos
+            renderCharts();
+        }
+
+        // Função de Renderização de KPIs
+        function renderKPIs() {
+            const total = rawData.length;
+            
+            // Média de Horas
+            const somaHoras = rawData.reduce((acc, curr) => acc + curr.h, 0);
+            const media = total > 0 ? (somaHoras / total).toFixed(1) : 0;
+
+            // Contagem de Críticos (>24h)
+            const criticos = rawData.filter(p => p.h >= 24).length;
+
+            // Cálculo do Maior Gargalo (Especialidade com mais ocorrências)
+            const espCounts = {};
+            rawData.forEach(p => {
+                espCounts[p.esp] = (espCounts[p.esp] || 0) + 1;
+            });
+            let maiorGargalo = "-";
+            let maxCount = 0;
+            Object.keys(espCounts).forEach(esp => {
+                if (espCounts[esp] > maxCount) {
+                    maxCount = espCounts[esp];
+                    maiorGargalo = esp;
+                }
+            });
+
+            // Atualização do DOM
+            document.getElementById("kpi-total-pacientes").innerText = total;
+            document.getElementById("kpi-tempo-medio").innerText = media + "h";
+            document.getElementById("kpi-criticos").innerText = criticos;
+            document.getElementById("kpi-gargalo").innerText = maiorGargalo;
+        }
+
+        // Função de Renderização de Tabela de Dados
+        function renderTable() {
+            const tableBody = document.getElementById("table-body");
+            tableBody.innerHTML = ""; // Limpa a tabela anterior
+
+            rawData.forEach(p => {
+                // Determinação da Cor e Alerta de Status
+                let statusBadge = "";
+                let bgRowClass = "";
+
+                if (p.h >= 24) {
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span> CRÍTICO
+                    </span>`;
+                    bgRowClass = "bg-rose-50/20";
+                } else if (p.h >= 12) {
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> ATENÇÃO
+                    </span>`;
+                } else {
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-50 text-slate-600 border border-slate-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> ESTÁVEL
+                    </span>`;
+                }
+
+                const tr = document.createElement("tr");
+                tr.className = `hover:bg-slate-50/80 transition-all ${bgRowClass}`;
+                tr.innerHTML = `
+                    <td class="px-6 py-3.5 text-sm font-bold text-slate-800">${p.id}</td>
+                    <td class="px-6 py-3.5 text-sm font-semibold text-slate-600 break-words max-w-[150px]">${p.conv}</td>
+                    <td class="px-6 py-3.5 text-sm font-medium text-slate-700">
+                        <span class="bg-slate-100 text-slate-700 px-2 py-1 rounded text-xs font-bold block md:inline-block break-words max-w-[200px]">${p.esp}</span>
+                    </td>
+                    <td class="px-6 py-3.5 text-sm">
+                        <div class="flex flex-col">
+                            <span class="font-bold text-slate-800">${p.tempo}</span>
+                            <span class="text-[10px] text-slate-400 font-semibold">${p.h.toFixed(2)} horas totais</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-3.5 text-xs font-bold text-slate-400">${p.alta}</td>
+                    <td class="px-6 py-3.5">${statusBadge}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // Função de Renderização e Agrupamento de Gráficos
+        function renderCharts() {
+            // Destruir instâncias existentes de gráficos se houver reciclagem
+            if (chartConvInstance) chartConvInstance.destroy();
+            if (chartServInstance) chartServInstance.destroy();
+
+            // 1. Agrupamento para o gráfico de Convênios
+            const convCounts = {};
+            rawData.forEach(p => {
+                convCounts[p.conv] = (convCounts[p.conv] || 0) + 1;
+            });
+            const labelsConv = Object.keys(convCounts);
+            const dataConv = Object.values(convCounts);
+            document.getElementById("total-convenios-label").innerText = `${labelsConv.length} Convênios`;
+
+            // Configuração do Gráfico de Convênios (Doughnut)
+            const ctxConv = document.getElementById('chartConvenio').getContext('2d');
+            chartConvInstance = new Chart(ctxConv, {
+                type: 'doughnut',
+                data: {
+                    labels: labelsConv,
+                    datasets: [{
+                        data: dataConv,
+                        backgroundColor: [
+                            'rgba(30, 41, 59, 0.95)',  // Slate 800
+                            'rgba(225, 29, 72, 0.95)',  // Rose 600
+                            'rgba(14, 116, 144, 0.95)', // Cyan 700
+                            'rgba(79, 70, 229, 0.95)',  // Indigo 600
+                            'rgba(245, 158, 11, 0.95)', // Amber 500
+                            'rgba(16, 185, 129, 0.95)'  // Emerald 500
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 8,
+                                font: {
+                                    size: 10,
+                                    weight: '600',
+                                    family: 'Inter'
+                                },
+                                color: '#475569'
+                            }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+
+            // 2. Agrupamento para o gráfico de Especialidades
+            const espCounts = {};
+            rawData.forEach(p => {
+                espCounts[p.esp] = (espCounts[p.esp] || 0) + 1;
+            });
+            const sortedEsp = Object.entries(espCounts).sort((a, b) => b[1] - a[1]);
+            const labelsEsp = sortedEsp.map(item => item[0]);
+            const dataEsp = sortedEsp.map(item => item[1]);
+            document.getElementById("total-especialidades-label").innerText = `${labelsEsp.length} Especialidades`;
+
+            // Configuração do Gráfico de Especialidades (Barra Horizontal)
+            const ctxServ = document.getElementById('chartEspecialidade').getContext('2d');
+            chartServInstance = new Chart(ctxServ, {
+                type: 'bar',
+                data: {
+                    labels: labelsEsp,
+                    datasets: [{
+                        label: 'Pacientes Retidos',
+                        data: dataEsp,
+                        backgroundColor: 'rgba(225, 29, 72, 0.85)', // Rose 600 suave
+                        hoverBackgroundColor: 'rgba(225, 29, 72, 1)',
+                        borderRadius: 6,
+                        barThickness: 16
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                stepSize: 1,
+                                font: {
+                                    size: 9,
+                                    weight: '600'
+                                },
+                                color: '#64748b'
+                            }
+                        },
+                        y: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                font: {
+                                    size: 9,
+                                    weight: 'bold'
+                                },
+                                color: '#334155'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Executar inicialização quando o DOM estiver completamente carregado
+        window.addEventListener('DOMContentLoaded', () => {
+            initDashboard();
+        });
+    </script>
+</body>
+</html>
