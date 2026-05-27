@@ -1,778 +1,627 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="h-full bg-slate-50">
+<html lang="pt-BR" class="h-full bg-[#f8fafc]">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Protocolo de AVC - Santa Casa de Misericórdia de Maceió</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Visão Crítica do Leito Virtual | Hub de Gestão Assistencial</title>
     
     <script src="https://cdn.tailwindcss.com"></script>
-    
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
-    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
-    
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        navy: {
-                            50: '#f0f4f8',
-                            100: '#dbeafe',
-                            600: '#1e40af',
-                            700: '#1d4ed8',
-                            800: '#1e3a8a',
-                            900: '#0f172a',
-                        },
-                        accent: {
-                            primary: '#c2410c', // Laranja que remete a tempo dependente/emergência
-                            teal: '#0d9488',
-                            rose: '#e11d48',
-                        }
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    boxShadow: {
+                        'premium': '0 4px 25px -2px rgba(148, 163, 184, 0.12), 0 2px 10px -1px rgba(148, 163, 184, 0.08)',
+                        'modal': '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
                     }
                 }
             }
         }
     </script>
     
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-        /* Custom scrollbar para tabelas e containers */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 999px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }
+        
+        @keyframes shimmer { 100% { transform: translateX(100%); } }
+        .shimmer { position: relative; overflow: hidden; }
+        .shimmer::after { position: absolute; top: 0; right: 0; bottom: 0; left: 0; transform: translateX(-100%); background-image: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.2) 20%, rgba(255,255,255,0.5) 60%, rgba(255,255,255,0) 100%); animation: shimmer 2.2s infinite; content: ''; }
     </style>
 </head>
-<body class="h-full flex flex-col text-slate-800">
+<body class="h-full text-slate-900 antialiased flex flex-col md:flex-row overflow-hidden">
 
-    <header class="bg-gradient-to-r from-navy-900 via-navy-800 to-navy-900 text-white shadow-md">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-            <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-                <div class="flex items-center space-x-3">
-                    <div class="bg-white p-2 rounded-lg shadow-sm">
-                        <svg class="h-8 w-8 text-navy-800" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M19 10.5h-5.5V5c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v5.5H5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5h5.5V19c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-5.5H19c.83 0 1.5-.67 1.5-1.5s-.67-1.5-1.5-1.5z"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <h1 class="text-xl font-extrabold tracking-tight">SANTA CASA DE MISERICÓRDIA DE MACEIÓ</h1>
-                        <p class="text-xs text-blue-200 tracking-wide font-medium">GERÊNCIA DE RISCOS E PRÁTICAS ASSISTENCIAIS | PROTOCOLO AVC</p>
-                    </div>
-                </div>
-                
-                <div class="flex items-center space-x-2 text-xs text-slate-300 bg-navy-800/60 px-3 py-1.5 rounded-full border border-slate-700/50">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span class="font-medium">Consolidado 2024 - 2026 (Q1)</span>
-                </div>
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0"></div>
+
+    <header class="md:hidden bg-white/80 backdrop-blur-md border-b border-slate-200/60 px-4 py-3.5 flex items-center justify-between sticky top-0 z-40 w-full">
+        <div class="flex items-center gap-2.5">
+            <div class="w-2.5 h-7 bg-rose-600 rounded-full shadow-lg shadow-rose-500/20"></div>
+            <div>
+                <h1 class="text-sm font-extrabold tracking-tight text-slate-950 uppercase">Leito Virtual</h1>
+                <p class="text-[10px] font-bold text-slate-400 tracking-wider">BI OPERACIONAL</p>
             </div>
         </div>
+        <button onclick="toggleMobileMenu()" class="p-2 text-slate-500 hover:bg-slate-50 rounded-xl transition-all active:scale-95 border border-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+        </button>
     </header>
 
-    <section class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 space-y-3 lg:space-y-0">
-                
-                <div></div>
-
-                <nav class="flex space-x-1 bg-slate-100 p-1 rounded-lg" aria-label="Abas de Navegação">
-                    <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-1.5 rounded-md text-xs font-semibold transition-all duration-200 bg-white text-navy-900 shadow-sm">
-                        <span class="flex items-center space-x-1.5">
-                            <i data-feather="grid" class="w-3.5 h-3.5"></i>
-                            <span>Dashboard Principal</span>
-                        </span>
-                    </button>
-                    <button onclick="switchTab('processo')" id="tab-processo" class="tab-btn px-4 py-1.5 rounded-md text-xs font-semibold transition-all duration-200 text-slate-600 hover:text-navy-900">
-                        <span class="flex items-center space-x-1.5">
-                            <i data-feather="git-pull-request" class="w-3.5 h-3.5"></i>
-                            <span>Mapeamento do Processo</span>
-                        </span>
-                    </button>
-                    <button onclick="switchTab('obitos')" id="tab-obitos" class="tab-btn px-4 py-1.5 rounded-md text-xs font-semibold transition-all duration-200 text-slate-600 hover:text-navy-900">
-                        <span class="flex items-center space-x-1.5">
-                            <i data-feather="slash" class="w-3.5 h-3.5"></i>
-                            <span>Análise de Óbitos</span>
-                        </span>
-                    </button>
-                </nav>
-            </div>
-        </div>
-    </section>
-
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <div class="flex items-center space-x-2 text-slate-600">
-                    <i data-feather="filter" class="w-4 h-4 text-navy-600"></i>
-                    <span class="text-xs font-semibold uppercase tracking-wider">Filtros de Análise:</span>
-                </div>
-                
-                <div class="relative">
-                    <select id="filtro-ano" onchange="onFiltroAlterado()" class="appearance-none bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-lg focus:ring-navy-600 focus:border-navy-600 block w-full pl-3 pr-10 py-2 font-medium cursor-pointer transition-colors hover:bg-slate-100">
-                        <option value="todos">Todos os Anos (Consolidado)</option>
-                        <option value="2024">Ano de 2024</option>
-                        <option value="2025" selected>Ano de 2025</option>
-                        <option value="2026">Ano de 2026 (Parcial Q1)</option>
-                    </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-500">
-                        <i data-feather="chevron-down" class="w-4 h-4"></i>
-                    </div>
-                </div>
-
-                <div class="relative">
-                    <select id="filtro-mes" onchange="onFiltroAlterado()" class="appearance-none bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-lg focus:ring-navy-600 focus:border-navy-600 block w-full pl-3 pr-10 py-2 font-medium cursor-pointer transition-colors hover:bg-slate-100">
-                        <option value="todos">Todos os Meses</option>
-                        <option value="Jan">Janeiro</option>
-                        <option value="Fev">Fevereiro</option>
-                        <option value="Mar">Março</option>
-                        <option value="Abr" class="opt-2026-hidden">Abril</option>
-                        <option value="Mai" class="opt-2026-hidden">Maio</option>
-                        <option value="Jun" class="opt-2026-hidden">Junho</option>
-                        <option value="Jul" class="opt-2026-hidden">Julho</option>
-                        <option value="Ago" class="opt-2026-hidden">Agosto</option>
-                        <option value="Set" class="opt-2026-hidden">Setembro</option>
-                        <option value="Out" class="opt-2026-hidden">Outubro</option>
-                        <option value="Nov" class="opt-2026-hidden">Novembro</option>
-                        <option value="Dez" class="opt-2026-hidden">Dezembro</option>
-                    </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-500">
-                        <i data-feather="chevron-down" class="w-4 h-4"></i>
-                    </div>
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-400 border-r border-slate-800 flex flex-col transform -translate-x-full md:translate-x-0 md:static transition-transform duration-300 ease-in-out">
+        <div class="px-6 py-5 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-3 h-8 bg-rose-500 rounded-full shadow-lg shadow-rose-500/40"></div>
+                <div>
+                    <h2 class="text-base font-extrabold tracking-tight text-white uppercase">SaaS Leito</h2>
+                    <p class="text-[10px] font-bold tracking-wider text-rose-500 uppercase">Hospital Inteligente</p>
                 </div>
             </div>
-
-            <div class="flex items-center space-x-4 text-xs text-slate-500 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
-                <div class="flex items-center space-x-1">
-                    <span class="w-2.5 h-2.5 rounded-full bg-navy-600"></span>
-                    <span>Meta ideal ou menor</span>
-                </div>
-                <div class="flex items-center space-x-1">
-                    <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
-                    <span>Alerta ou acima do preconizado</span>
-                </div>
-            </div>
+            <button onclick="toggleMobileMenu()" class="md:hidden text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
         </div>
 
-        <div id="section-dashboard" class="tab-content space-y-6">
-            
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow relative overflow-hidden group">
-                    <div class="absolute top-0 right-0 h-16 w-16 bg-navy-50 rounded-bl-full flex items-center justify-center transition-colors group-hover:bg-navy-100/70">
-                        <i data-feather="file-text" class="w-5 h-5 text-navy-600 mr-[-8px] mt-[-8px]"></i>
-                    </div>
-                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Protocolos Abertos</p>
-                    <div class="mt-2 flex items-baseline space-x-2">
-                        <span id="kpi-protocolos" class="text-3xl font-extrabold text-navy-900">--</span>
-                        <span class="text-xs text-slate-500 font-medium">casos suspeitos</span>
-                    </div>
-                    <div class="mt-3 flex items-center text-xs text-slate-500">
-                        <i data-feather="activity" class="w-3.5 h-3.5 mr-1 text-slate-400"></i>
-                        <span>Aberturas imediatas via JOIN</span>
-                    </div>
-                </div>
+        <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto custom-scrollbar">
+            <a href="#" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 text-white shadow-md shadow-rose-600/10 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4zM14 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2v-4z"></path></svg>
+                Painel de Fluxo
+            </a>
+            <a href="#" onclick="showToast('Histórico analítico em consolidação de carga diária.', 'info')" class="flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl hover:bg-slate-800 hover:text-slate-200 transition-all group">
+                <svg class="w-5 h-5 text-slate-500 group-hover:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2"></path></svg>
+                Análise de Gargalos
+            </a>
+            <a href="#" onclick="showToast('Acesso restrito ao perfil de Administrador de TI.', 'info')" class="flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl hover:bg-slate-800 hover:text-slate-200 transition-all group">
+                <svg class="w-5 h-5 text-slate-500 group-hover:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                Configurações ERP
+            </a>
+        </nav>
 
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow relative overflow-hidden group">
-                    <div class="absolute top-0 right-0 h-16 w-16 bg-blue-50 rounded-bl-full flex items-center justify-center transition-colors group-hover:bg-blue-100/70">
-                        <i data-feather="check-circle" class="w-5 h-5 text-blue-600 mr-[-8px] mt-[-8px]"></i>
-                    </div>
-                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">AVCi Confirmados</p>
-                    <div class="mt-2 flex items-baseline space-x-2">
-                        <span id="kpi-confirmados" class="text-3xl font-extrabold text-navy-900">--</span>
-                        <span id="kpi-pct-confirmados" class="text-xs bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded-full font-bold">--%</span>
-                    </div>
-                    <div class="mt-3 flex items-center text-xs text-slate-500">
-                        <i data-feather="shield" class="w-3.5 h-3.5 mr-1 text-slate-400"></i>
-                        <span>Elegíveis para tratamento</span>
-                    </div>
-                </div>
+        <div class="p-4 border-t border-slate-800 bg-slate-950/40 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center text-white font-bold text-xs border border-slate-700 shadow-inner">
+                EX
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-xs font-bold text-slate-200 truncate">Dashboard Executivo</p>
+                <p class="text-[10px] font-semibold text-slate-500 truncate uppercase tracking-wider">Unidade Maceió</p>
+            </div>
+        </div>
+    </aside>
 
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow relative overflow-hidden group">
-                    <div class="absolute top-0 right-0 h-16 w-16 bg-rose-50 rounded-bl-full flex items-center justify-center transition-colors group-hover:bg-rose-100/70">
-                        <i data-feather="trending-up" class="w-5 h-5 text-rose-600 mr-[-8px] mt-[-8px]"></i>
-                    </div>
-                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Letalidade (AVCi)</p>
-                    <div class="mt-2 flex items-baseline space-x-2">
-                        <span id="kpi-letalidade" class="text-3xl font-extrabold text-rose-700">--</span>
-                        <span id="kpi-obitos" class="text-xs text-slate-500 font-medium">(-- óbitos)</span>
-                    </div>
-                    <div class="mt-3 flex items-center text-xs text-rose-600 font-medium" id="kpi-letalidade-comparativo">
-                        <i data-feather="alert-triangle" class="w-3.5 h-3.5 mr-1"></i>
-                        <span>Meta referencial: &lt;6.5%</span>
-                    </div>
-                </div>
+    <div id="sidebar-overlay" onclick="toggleMobileMenu()" class="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-40 hidden md:hidden"></div>
 
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow relative overflow-hidden group">
-                    <div class="absolute top-0 right-0 h-16 w-16 bg-emerald-50 rounded-bl-full flex items-center justify-center transition-colors group-hover:bg-emerald-100/70">
-                        <i data-feather="edit-3" class="w-5 h-5 text-emerald-600 mr-[-8px] mt-[-8px]"></i>
-                    </div>
-                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Adesão ao Registro</p>
-                    <div class="mt-2 flex items-baseline space-x-2">
-                        <span id="kpi-adesao" class="text-3xl font-extrabold text-emerald-700">--%</span>
-                        <span class="text-xs text-slate-500 font-medium">de preenchimento</span>
-                    </div>
-                    <div class="mt-3 flex items-center text-xs text-emerald-600 font-medium" id="kpi-adesao-info">
-                        <i data-feather="check" class="w-3.5 h-3.5 mr-1"></i>
-                        <span>Meta Institucional: 100%</span>
-                    </div>
+    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        
+        <header class="hidden md:flex bg-white border-b border-slate-200/60 px-8 py-4.5 flex-shrink-0 items-center justify-between z-30 shadow-sm">
+            <div class="flex items-center gap-3.5">
+                <div class="w-3 h-8 bg-rose-600 rounded-full shadow-lg shadow-rose-500/20"></div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight text-slate-900 uppercase">Visão Crítica do Leito Virtual</h1>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Gestão de Fluxo Assistencial & Gargalos de Internamento</p>
                 </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 bg-emerald-50 text-emerald-700 px-3.5 py-1.5 rounded-xl border border-emerald-200/60 text-xs font-bold uppercase tracking-wide shadow-sm">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                    Monitoramento Integrado Ativo
+                </div>
+            </div>
+        </header>
 
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 custom-scrollbar pb-24 md:pb-8">
+
+            <div id="skeleton-loader" class="space-y-6">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white h-24 rounded-2xl border border-slate-100 shimmer"></div>
+                    <div class="bg-white h-24 rounded-2xl border border-slate-100 shimmer"></div>
+                    <div class="bg-white h-24 rounded-2xl border border-slate-100 shimmer"></div>
+                    <div class="bg-white h-24 rounded-2xl border border-slate-100 shimmer"></div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-4 bg-white h-80 rounded-2xl border border-slate-100 shimmer"></div>
+                    <div class="lg:col-span-8 bg-white h-80 rounded-2xl border border-slate-100 shimmer"></div>
+                </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div id="dashboard-content" class="hidden space-y-6 opacity-0 transition-opacity duration-500">
                 
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between">
-                    <div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-xs font-bold text-slate-400 uppercase tracking-wide">Tempo Porta-TC (Mediana)</span>
-                            <span class="text-[10px] font-bold bg-navy-100 text-navy-800 px-2 py-0.5 rounded">META: ≤25 MIN</span>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
+                    
+                    <div class="bg-white border border-slate-200/60 rounded-2xl p-4 md:p-5 shadow-premium flex items-center gap-3.5 group hover:border-slate-300 transition-all">
+                        <div class="p-2.5 md:p-3 bg-blue-50/80 text-blue-600 rounded-xl">
+                            <svg class="w-5 h-5 md:w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
                         </div>
-                        <div class="mt-3 flex items-baseline space-x-2">
-                            <span id="tempo-tc-valor" class="text-4xl font-black text-slate-800">--</span>
-                            <span class="text-sm font-medium text-slate-500">minutos</span>
-                        </div>
-                    </div>
-                    <div class="mt-4">
-                        <div class="w-full bg-slate-100 rounded-full h-2">
-                            <div id="tempo-tc-bar" class="h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
-                        </div>
-                        <p id="tempo-tc-status" class="text-xs mt-2 font-medium text-slate-500">--</p>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between">
-                    <div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-xs font-bold text-slate-400 uppercase tracking-wide">Tempo Porta-Agulha (Mediana)</span>
-                            <span class="text-[10px] font-bold bg-navy-100 text-navy-800 px-2 py-0.5 rounded">META: ≤60 MIN</span>
-                        </div>
-                        <div class="mt-3 flex items-baseline space-x-2">
-                            <span id="tempo-agulha-valor" class="text-4xl font-black text-slate-800">--</span>
-                            <span class="text-sm font-medium text-slate-500">minutos</span>
-                        </div>
-                    </div>
-                    <div class="mt-4">
-                        <div class="w-full bg-slate-100 rounded-full h-2">
-                            <div id="tempo-agulha-bar" class="h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
-                        </div>
-                        <p id="tempo-agulha-status" class="text-xs mt-2 font-medium text-slate-500">--</p>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between">
-                    <div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-xs font-bold text-slate-400 uppercase tracking-wide">Tempo Porta-Balão</span>
-                            <span class="text-[10px] font-bold bg-navy-100 text-navy-800 px-2 py-0.5 rounded">META: ≤120 MIN</span>
-                        </div>
-                        <div class="mt-3 flex items-baseline space-x-2">
-                            <span id="tempo-balao-valor" class="text-4xl font-black text-slate-800">--</span>
-                            <span class="text-sm font-medium text-slate-500">minutos</span>
-                        </div>
-                    </div>
-                    <div class="mt-4">
-                        <div class="w-full bg-slate-100 rounded-full h-2">
-                            <div id="tempo-balao-bar" class="h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
-                        </div>
-                        <p id="tempo-balao-status" class="text-xs mt-2 font-medium text-slate-500">--</p>
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 lg:col-span-2 flex flex-col justify-between">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-slate-100">
                         <div>
-                            <h3 class="text-sm font-bold text-slate-900">Evolução Mensal dos Tempos de Resposta</h3>
-                            <p class="text-xs text-slate-500">Indicadores Porta-TC e Porta-Agulha comparados às metas de ouro</p>
+                            <span class="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Geral</span>
+                            <span class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight" id="kpi-total">0</span>
                         </div>
-                        <span class="text-[10px] bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-bold mt-2 sm:mt-0">Valores em Mediana de Minutos</span>
                     </div>
-                    <div class="relative h-80 mt-4 flex items-center justify-center">
-                        <canvas id="chartEvolucaoTempos"></canvas>
-                    </div>
-                </div>
 
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between">
-                    <div class="pb-4 border-b border-slate-100">
-                        <h3 class="text-sm font-bold text-slate-900">Adesão ao Preenchimento Porta-TC</h3>
-                        <p class="text-xs text-slate-500">Percentual de exames com registro completo no JOIN</p>
-                    </div>
-                    <div class="relative h-64 mt-4 flex items-center justify-center">
-                        <canvas id="chartQualidadeDados"></canvas>
-                    </div>
-                    <div class="mt-4 bg-amber-50 p-3 rounded-xl border border-amber-100/70 text-xs text-amber-800 flex items-start space-x-2">
-                        <i data-feather="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-                        <span>A ausência de registro em alguns meses limita a análise completa e dificulta encontrar gargalos no fluxo de exames.</span>
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 lg:col-span-2 flex flex-col justify-between">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-slate-100">
+                    <div class="bg-white border border-slate-200/60 rounded-2xl p-4 md:p-5 shadow-premium flex items-center gap-3.5 group hover:border-slate-300 transition-all">
+                        <div class="p-2.5 md:p-3 bg-amber-50/80 text-amber-600 rounded-xl">
+                            <svg class="w-5 h-5 md:w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
                         <div>
-                            <h3 class="text-sm font-bold text-slate-900">Tempo de Permanência Hospitalar (AVCi)</h3>
-                            <p class="text-xs text-slate-500">Mediana de dias internados comparada ao benchmark internacional</p>
-                        </div>
-                        <div class="flex space-x-2 mt-2 sm:mt-0">
-                            <span class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full font-bold">Benchmark ANAPH: 5 dias</span>
+                            <span class="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-wider block">Média Espera</span>
+                            <span class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight" id="kpi-media">0.0h</span>
                         </div>
                     </div>
-                    <div class="relative h-72 mt-4 flex items-center justify-center">
-                        <canvas id="chartTempoPermanencia"></canvas>
+
+                    <div class="bg-white border border-slate-200/60 rounded-2xl p-4 md:p-5 shadow-premium flex items-center gap-3.5 group hover:border-slate-300 transition-all">
+                        <div class="p-2.5 md:p-3 bg-rose-50/80 text-rose-600 rounded-xl">
+                            <svg class="w-5 h-5 md:w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                        </div>
+                        <div>
+                            <span class="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-wider block">Críticos (>24h)</span>
+                            <span class="text-xl md:text-2xl font-extrabold text-rose-600 tracking-tight" id="kpi-criticos">0</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200/60 rounded-2xl p-4 md:p-5 shadow-premium flex items-center gap-3.5 group hover:border-slate-300 transition-all">
+                        <div class="p-2.5 md:p-3 bg-purple-50/80 text-purple-600 rounded-xl">
+                            <svg class="w-5 h-5 md:w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <span class="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-wider block">Maior Gargalo</span>
+                            <span class="text-sm md:text-base font-extrabold text-slate-800 truncate block tracking-tight uppercase" id="kpi-gargalo">-</span>
+                        </div>
                     </div>
                 </div>
 
-                <div class="bg-gradient-to-br from-navy-900 to-navy-800 text-white p-6 rounded-2xl shadow-sm flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center space-x-2">
-                            <div class="p-1.5 bg-white/10 rounded-lg">
-                                <i data-feather="trending-down" class="w-5 h-5 text-blue-300"></i>
+                <div class="bg-white border border-slate-200/60 rounded-2xl p-4 shadow-premium flex flex-col sm:flex-row gap-4 items-center justify-between">
+                    <div class="relative w-full sm:max-w-xs">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        </span>
+                        <input type="text" id="search-input" oninput="handleFilterChange()" placeholder="Buscar atendimento, convênio..." class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl pl-10 pr-4 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all placeholder:text-slate-400 font-medium">
+                    </div>
+
+                    <div class="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0 custom-scrollbar whitespace-nowrap">
+                        <button onclick="setStatusFilter('ALL')" id="filter-all" class="px-4 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white shadow-sm transition-all">Todos</button>
+                        <button onclick="setStatusFilter('CRITICO')" id="filter-critico" class="px-4 py-2 text-xs font-bold rounded-xl bg-slate-50 text-slate-600 hover:bg-slate-100 transition-all">Críticos</button>
+                        <button onclick="setStatusFilter('ATENCAO')" id="filter-atencao" class="px-4 py-2 text-xs font-bold rounded-xl bg-slate-50 text-slate-600 hover:bg-slate-100 transition-all">Atenção</button>
+                        <button onclick="setStatusFilter('ESTAVEL')" id="filter-estavel" class="px-4 py-2 text-xs font-bold rounded-xl bg-slate-50 text-slate-600 hover:bg-slate-100 transition-all">Estáveis</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    
+                    <div class="lg:col-span-5 flex flex-col gap-6">
+                        <div class="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-premium flex flex-col h-[28rem] lg:h-72">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Distribuição por Convênio</h3>
+                                <span class="text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-full" id="chart-conv-total">0</span>
                             </div>
-                            <span class="text-xs font-bold tracking-wider text-blue-200 uppercase">Impacto da Permanência</span>
+                            <div class="flex-1 relative min-h-0 w-full h-full flex items-center justify-center">
+                                <canvas id="domChartConvenio"></canvas>
+                            </div>
                         </div>
-                        
-                        <h4 class="text-lg font-black mt-4 leading-snug">Relação Direta: Tempo de Reperfusão x Internação</h4>
-                        <p class="text-xs text-blue-100/90 mt-2 leading-relaxed">
-                            A mediana de internação da instituição é de <strong class="text-white">8 dias</strong>, acima do benchmarking referencial ANAPH que é de <strong class="text-white">5 dias</strong>.
-                        </p>
-                        <p class="text-xs text-blue-100/90 mt-3 leading-relaxed">
-                            Esse excesso pode refletir maior gravidade clínica, atraso na reperfusão cerebral, complicações secundárias na enfermaria ou limitações no fluxo de alta clínica e reabilitação precoce.
-                        </p>
+
+                        <div class="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-premium flex flex-col h-[28rem] lg:h-72">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Gargalos de Especialidade</h3>
+                                <span class="text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-full" id="chart-esp-total">0</span>
+                            </div>
+                            <div class="flex-1 relative min-h-0 w-full h-full flex items-center justify-center">
+                                <canvas id="domChartEspecialidade"></canvas>
+                            </div>
+                        </div>
                     </div>
-                    
-                    <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-blue-200">
-                        <span>Otimizar o início do atendimento reduz custos e melhora a qualidade de vida.</span>
+
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/60 shadow-premium flex flex-col overflow-hidden min-h-[450px]">
+                        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between flex-shrink-0">
+                            <h2 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Lista Nominal de Espera Ativa</h2>
+                            <span class="text-[10px] bg-rose-50 text-rose-700 font-bold px-2.5 py-1 rounded-lg uppercase border border-rose-100/60">Ordenação por Permanência</span>
+                        </div>
+
+                        <div class="hidden sm:block flex-1 overflow-y-auto custom-scrollbar">
+                            <table class="w-full text-left border-collapse">
+                                <thead class="bg-slate-50/80 backdrop-blur-sm sticky top-0 border-b border-slate-200/60 z-10">
+                                    <tr>
+                                        <th class="px-6 py-3.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Atendimento</th>
+                                        <th class="px-6 py-3.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Convênio</th>
+                                        <th class="px-6 py-3.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Especialidade</th>
+                                        <th class="px-6 py-3.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Permanência</th>
+                                        <th class="px-6 py-3.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">Ficha</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="desktop-table-body" class="divide-y divide-slate-100">
+                                    </tbody>
+                            </table>
+                        </div>
+
+                        <div id="mobile-card-list" class="block sm:hidden flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
+                            </div>
+
+                        <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/40 flex items-center justify-between flex-shrink-0 text-xs font-medium">
+                            <span class="text-slate-400" id="pagination-info">Mostrando 0-0 de 0</span>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="prevPage()" id="btn-prev" class="p-2 border border-slate-200 rounded-xl bg-white text-slate-600 hover:bg-slate-50 transition-all disabled:opacity-40 disabled:pointer-events-none active:scale-95 shadow-sm">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                                </button>
+                                <button onclick="nextPage()" id="btn-next" class="p-2 border border-slate-200 rounded-xl bg-white text-slate-600 hover:bg-slate-50 transition-all disabled:opacity-40 disabled:pointer-events-none active:scale-95 shadow-sm">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+
                     </div>
+
                 </div>
 
             </div>
+        </main>
 
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+        <footer class="hidden md:flex bg-white border-t border-slate-200/60 px-8 py-3.5 items-center justify-between text-[11px] font-bold text-slate-400 flex-shrink-0">
+            <div class="flex gap-6">
+                <span class="flex items-center gap-1.5 text-emerald-600">
+                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span> 
+                    INTEGRAÇÃO ERP ONLINE SINCRO
+                </span>
+                <span>FONTE: DW DATAWAREHOUSE - LEITO VIRTUAL</span>
+            </div>
+            <div>BI OPERACIONAL PREMIUM © 2026</div>
+        </footer>
+
+    </div>
+
+    <div id="patient-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-modal border border-slate-100 overflow-hidden transform scale-95 transition-transform duration-300 flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-tight">Ficha Interativa do Fluxo</h3>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider" id="modal-patient-id">Atendimento #0000000</p>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-200/60 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 overflow-y-auto custom-scrollbar flex-1">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/40">
+                        <span class="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Convênio</span>
+                        <span class="text-xs font-bold text-slate-700" id="modal-conv">-</span>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/40">
+                        <span class="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Especialidade</span>
+                        <span class="text-xs font-bold text-slate-700" id="modal-esp">-</span>
+                    </div>
+                </div>
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/40 space-y-2.5">
+                    <span class="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Métricas de Tempo Acumulado</span>
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-slate-500 font-medium">Tempo Formatado:</span>
+                        <span class="font-bold text-slate-800" id="modal-tempo">-</span>
+                    </div>
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-slate-500 font-medium">Horas Contadas ERP:</span>
+                        <span class="font-bold text-slate-800" id="modal-horas">-</span>
+                    </div>
+                </div>
+                <div class="border border-rose-100 rounded-xl p-3.5 bg-rose-50/40 flex items-start gap-3">
+                    <div class="p-1.5 bg-rose-100/60 rounded-lg text-rose-600 mt-0.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    </div>
                     <div>
-                        <h3 class="text-sm font-bold text-slate-900">Tabela Geral de Indicadores de Desempenho</h3>
-                        <p class="text-xs text-slate-500">Detalhamento dos números de atendimentos e procedimentos do período</p>
+                        <h4 class="text-xs font-bold text-slate-800">Diretriz Operacional</h4>
+                        <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Gargalos assistenciais acima do limite operacional impactam diretamente o giro do leito. Considere o acionamento preventivo da gerência médica.</p>
                     </div>
-                    <span id="tabela-titulo-ano" class="text-xs font-bold bg-navy-50 text-navy-800 px-3 py-1 rounded-full border border-navy-100">Ano: 2025</span>
-                </div>
-                
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead>
-                            <tr class="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
-                                <th class="p-3 pl-5">Indicadores assistenciais / Variáveis</th>
-                                <th class="p-3 text-center col-mes" data-mes="Jan">JAN</th>
-                                <th class="p-3 text-center col-mes" data-mes="Fev">FEV</th>
-                                <th class="p-3 text-center col-mes font-bold" data-mes="Mar">MAR</th>
-                                <th class="p-3 text-center col-mes col-2026-hidden" data-mes="Abr">ABR</th>
-                                <th class="p-3 text-center col-mes col-2026-hidden" data-mes="Mai">MAI</th>
-                                <th class="p-3 text-center col-mes col-2026-hidden" data-mes="Jun">JUN</th>
-                                <th class="p-3 text-center col-mes col-2026-hidden" data-mes="Jul">JUL</th>
-                                <th class="p-3 text-center col-mes col-2026-hidden" data-mes="Ago">AGO</th>
-                                <th class="p-3 text-center col-mes col-2026-hidden" data-mes="Set">SET</th>
-                                <th class="p-3 text-center col-mes col-2026-hidden" data-mes="Out">OUT</th>
-                                <th class="p-3 text-center col-mes col-2026-hidden" data-mes="Nov">NOV</th>
-                                <th class="p-3 text-center col-mes col-2026-hidden" data-mes="Dez">DEZ</th>
-                                <th class="p-3 text-center font-bold bg-slate-100 border-l border-slate-200 pr-5">TOTAL / MED</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabela-dados-corpo" class="divide-y divide-slate-100 text-slate-700">
-                            </tbody>
-                    </table>
                 </div>
             </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-                    <div class="flex items-center space-x-2 pb-3 border-b border-slate-100">
-                        <div class="p-1 bg-navy-50 rounded text-navy-700">
-                            <i data-feather="tool" class="w-4 h-4"></i>
-                        </div>
-                        <h3 class="text-sm font-bold text-slate-900">Ações Assistenciais e Operacionais</h3>
-                    </div>
-                    
-                    <ul class="mt-4 space-y-3 text-xs text-slate-600">
-                        <li class="flex items-start space-x-2.5">
-                            <span class="mt-0.5 shrink-0 w-4 h-4 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[9px]">✔</span>
-                            <span><strong>Sala Vermelha Direta:</strong> Fluxo estabelecido na emergência para direcionamento imediato de suspeitas clínicas de AVC. <span class="bg-emerald-50 text-emerald-700 px-1.5 py-0.2 rounded font-semibold text-[10px]">OK</span></span>
-                        </li>
-                        <li class="flex items-start space-x-2.5">
-                            <span class="mt-0.5 shrink-0 w-4 h-4 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center font-bold text-[9px]">➔</span>
-                            <span><strong>Capacitação e JOIN:</strong> Retreinamentos direcionados para equipes de residência de clínica médica, UTI e enfermagem nos setores de ponta.</span>
-                        </li>
-                        <li class="flex items-start space-x-2.5">
-                            <span class="mt-0.5 shrink-0 w-4 h-4 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-[9px]">!</span>
-                            <span><strong>Layout da Emergência:</strong> Melhoria do layout e adequação física das fichas físicas de AVC no setor de Emergência. <span class="bg-amber-50 text-amber-700 px-1.5 py-0.2 rounded font-semibold text-[10px]">Pendente</span></span>
-                        </li>
-                        <li class="flex items-start space-x-2.5">
-                            <span class="mt-0.5 shrink-0 w-4 h-4 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center font-bold text-[9px]">➔</span>
-                            <span><strong>Alerta Automatizado via TI:</strong> Solicitação de criação de alertas no sistema hospitalar na admissão de suspeitas de deficit neurológico. <span class="text-slate-400 text-[10px]">A iniciar</span></span>
-                        </li>
-                    </ul>
-                </div>
-
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-                    <div class="flex items-center space-x-2 pb-3 border-b border-slate-100">
-                        <div class="p-1 bg-navy-50 rounded text-navy-700">
-                            <i data-feather="truck" class="w-4 h-4"></i>
-                        </div>
-                        <h3 class="text-sm font-bold text-slate-900">Transporte Crítico e Serviço de Imagem</h3>
-                    </div>
-                    
-                    <ul class="mt-4 space-y-3 text-xs text-slate-600">
-                        <li class="flex items-start space-x-2.5">
-                            <span class="mt-0.5 shrink-0 w-4 h-4 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[9px]">✔</span>
-                            <span><strong>Transporte sem Maqueiro:</strong> Acordo institucional permitindo o transporte imediato pela enfermagem sem necessidade de espera por maqueiro no ictus agudo. <span class="bg-emerald-50 text-emerald-700 px-1.5 py-0.2 rounded font-semibold text-[10px]">OK</span></span>
-                        </li>
-                        <li class="flex items-start space-x-2.5">
-                            <span class="mt-0.5 shrink-0 w-4 h-4 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[9px]">✔</span>
-                            <span><strong>Parceria com o Setor de Imagem:</strong> Priorização absoluta ("Vaga Zero") para tomografia de crânio em pacientes com suspeita de AVC ativa. <span class="bg-emerald-50 text-emerald-700 px-1.5 py-0.2 rounded font-semibold text-[10px]">OK</span></span>
-                        </li>
-                        <li class="flex items-start space-x-2.5">
-                            <span class="mt-0.5 shrink-0 w-4 h-4 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-[9px]">!</span>
-                            <span><strong>Laudos em Tempo Real:</strong> Integração com a Radiologia para disponibilização do laudo verbal/sistema em até 15 minutos pós-exame. <span class="bg-amber-50 text-amber-700 px-1.5 py-0.2 rounded font-semibold text-[10px]">Em Ajuste</span></span>
-                        </li>
-                    </ul>
-                </div>
-
+            <div class="px-6 py-4.5 bg-slate-50 border-t border-slate-100 flex flex-col gap-2">
+                <button onclick="triggerAction('Sinalização de alta inserida e integrada ao ERP.')" class="w-full bg-slate-900 text-white font-bold text-xs py-2.5 rounded-xl hover:bg-slate-800 transition-all active:scale-95 shadow-md shadow-slate-900/10">Sinalizar Alta Médica</button>
+                <button onclick="triggerAction('Mensagem de auditoria de barreira enviada ao plantão.')" class="w-full bg-white border border-slate-200 text-slate-700 font-bold text-xs py-2.5 rounded-xl hover:bg-slate-50 transition-all active:scale-95 shadow-sm">Auditar Barreira Assistencial</button>
             </div>
         </div>
-
-        <div id="section-processo" class="tab-content hidden space-y-6">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <div class="flex items-center space-x-2 pb-3 border-b border-slate-100 mb-4">
-                    <i data-feather="git-pull-request" class="text-navy-600 w-5 h-5"></i>
-                    <h3 class="text-base font-bold text-slate-900">Fluxograma Clínico Operacional</h3>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-center text-xs">
-                    <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl shadow-sm">
-                        <div class="bg-navy-600 text-white font-bold px-2 py-1 rounded mb-2 uppercase tracking-wide">1. Reconhecimento</div>
-                        <p class="text-slate-600 font-medium">Paciente triado na Emergência com Escala de Cincinnati positiva. Acionamento do Protocolo AVC via JOIN.</p>
-                    </div>
-                    <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl shadow-sm">
-                        <div class="bg-accent-primary text-white font-bold px-2 py-1 rounded mb-2 uppercase tracking-wide">2. Imagem Crítica</div>
-                        <p class="text-slate-600 font-medium">Encaminhamento imediato para Tomografia Computadorizada (Meta: ≤ 25 min). Enfermagem assume transporte.</p>
-                    </div>
-                    <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl shadow-sm">
-                        <div class="bg-amber-500 text-white font-bold px-2 py-1 rounded mb-2 uppercase tracking-wide">3. Avaliação Médica</div>
-                        <p class="text-slate-600 font-medium">Interpretação do exame de imagem descartando hemorragia. Cálculo do escore NIHSS pela Neurologia/Clínica.</p>
-                    </div>
-                    <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl shadow-sm">
-                        <div class="bg-emerald-600 text-white font-bold px-2 py-1 rounded mb-2 uppercase tracking-wide">4. Reperfusão</div>
-                        <p class="text-slate-600 font-medium">Início do Trombolítico (Porta-Agulha ≤ 60 min) ou encaminhamento para Trombectomia Mecânica se indicado.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div id="section-obitos" class="tab-content hidden space-y-6">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <div class="flex items-center space-x-2 pb-3 border-b border-slate-100 mb-4">
-                    <i data-feather="slash" class="text-rose-600 w-5 h-5"></i>
-                    <h3 class="text-base font-bold text-slate-900">Monitoramento e Auditoria de Óbitos</h3>
-                </div>
-                <div class="bg-rose-50 border border-rose-100 rounded-xl p-4 text-xs text-rose-800 leading-relaxed">
-                    <h4 class="font-bold mb-2 uppercase tracking-wider flex items-center gap-1.5 text-rose-900">
-                        <i data-feather="alert-octagon" class="w-4 h-4"></i> Oportunidades Identificadas na Auditoria Clínica
-                    </h4>
-                    <p class="mb-2">A taxa de letalidade observada está diretamente relacionada a três fatores fundamentais sob monitoramento da Gerência de Riscos:</p>
-                    <ul class="list-disc list-inside space-y-1.5 ml-2 font-medium text-rose-900/90">
-                        <li><strong>Ictus Tardio:</strong> Grande parcela dos pacientes dão entrada fora da janela ideal de trombólise (&gt; 4,5 horas).</li>
-                        <li><strong>Adesão de Registro:</strong> Falhas no preenchimento de tempos parciais omitidos no sistema dificultam mapear gargalos entre a TC e a infusão da medicação.</li>
-                        <li><strong>Severidade Clínica:</strong> Pacientes com escore NIHSS elevado na admissão correlacionam-se estatisticamente com desfechos críticos na UTI.</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-
-    </main>
-
-    <footer class="bg-white border-t border-slate-200 mt-auto py-4 text-center text-xs text-slate-400 font-medium">
-        Santa Casa de Misericórdia de Maceió &copy; 2026 - Gerência de Riscos e Práticas Assistenciais.
-    </footer>
+    </div>
 
     <script>
-        // Repositório de Dados Consolidados
-        const DATA_STORE = {
-            "todos": {
-                kpis: { prod: 375, conf: 252, letalidade: "6.7%", obitos: 17, adesao: 81, tc: 27, agulha: 64, balao: 112 },
-                meses: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
-                tcMedianas: [28, 27, 26, 29, 28, 25, 27, 26, 28, 27, 26, 25],
-                agulhaMedianas: [66, 64, 62, 68, 65, 61, 63, 62, 65, 64, 63, 60],
-                adesaoPreenchimento: [78, 80, 83, 79, 81, 85, 82, 80, 82, 81, 83, 85],
-                permanenciaDias: [8.5, 8.3, 8.1, 8.6, 8.4, 8.0, 8.2, 8.1, 8.4, 8.3, 8.2, 7.9],
-                linhasTabela: [
-                    { nome: "Nº de Protocolos Abertos", valores: [32, 28, 35, 31, 34, 33, 29, 31, 34, 31, 30, 37], total: 375, isTime: false },
-                    { nome: "Casos Confirmados (AVCi)", valores: [22, 19, 24, 21, 23, 22, 19, 21, 23, 21, 20, 25], total: 252, isTime: false },
-                    { nome: "Nº de Trombólises Realizadas", valores: [8, 6, 9, 7, 8, 8, 5, 7, 8, 7, 6, 10], total: 89, isTime: false },
-                    { nome: "Nº de Óbitos Hospitalares (AVCi)", valores: [2, 1, 2, 1, 2, 1, 1, 1, 2, 1, 1, 2], total: 17, isTime: false },
-                    { nome: "Tempo Porta-TC (Mediana - min)", valores: [28, 27, 26, 29, 28, 25, 27, 26, 28, 27, 26, 25], total: 27, isTime: true },
-                    { nome: "Tempo Porta-Agulha (Mediana - min)", valores: [66, 64, 62, 68, 65, 61, 63, 62, 65, 64, 63, 60], total: 64, isTime: true }
-                ]
-            },
-            "2024": {
-                kpis: { prod: 155, conf: 104, letalidade: "7.7%", obitos: 8, adesao: 72, tc: 31, agulha: 72, balao: 125 },
-                meses: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
-                tcMedianas: [34, 32, 33, 31, 30, 29, 32, 31, 30, 29, 28, 27],
-                agulhaMedianas: [78, 76, 75, 74, 71, 70, 74, 73, 71, 69, 68, 65],
-                adesaoPreenchimento: [65, 68, 70, 69, 71, 74, 72, 70, 73, 72, 75, 77],
-                permanenciaDias: [9.2, 9.0, 8.8, 8.9, 8.7, 8.5, 8.8, 8.6, 8.5, 8.3, 8.2, 8.0],
-                linhasTabela: [
-                    { nome: "Nº de Protocolos Abertos", valores: [12, 10, 14, 11, 13, 15, 12, 13, 14, 12, 11, 18], total: 155, isTime: false },
-                    { nome: "Casos Confirmados (AVCi)", valores: [8, 7, 10, 7, 9, 10, 8, 9, 9, 8, 7, 12], total: 104, isTime: false },
-                    { nome: "Nº de Trombólises Realizadas", valores: [2, 2, 3, 2, 3, 3, 2, 3, 3, 2, 2, 4], total: 31, isTime: false },
-                    { nome: "Nº de Óbitos Hospitalares (AVCi)", valores: [1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0, 2], total: 8, isTime: false },
-                    { nome: "Tempo Porta-TC (Mediana - min)", valores: [34, 32, 33, 31, 30, 29, 32, 31, 30, 29, 28, 27], total: 31, isTime: true },
-                    { nome: "Tempo Porta-Agulha (Mediana - min)", valores: [78, 76, 75, 74, 71, 70, 74, 73, 71, 69, 68, 65], total: 72, isTime: true }
-                ]
-            },
-            "2025": {
-                kpis: { prod: 168, conf: 114, letalidade: "6.1%", obitos: 7, adesao: 88, tc: 22, agulha: 55, balao: 102 },
-                meses: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
-                tcMedianas: [24, 23, 21, 25, 22, 20, 24, 22, 21, 23, 22, 22],
-                agulhaMedianas: [58, 62, 54, 59, 56, 52, 57, 55, 53, 56, 54, 55],
-                adesaoPreenchimento: [85, 88, 90, 87, 89, 92, 86, 88, 89, 87, 88, 90],
-                permanenciaDias: [8.1, 7.9, 7.6, 8.2, 8.0, 7.5, 7.9, 7.8, 7.6, 8.0, 7.8, 7.5],
-                linhasTabela: [
-                    { nome: "Nº de Protocolos Abertos", valores: [15, 13, 16, 15, 14, 13, 12, 13, 14, 14, 13, 16], total: 168, isTime: false },
-                    { nome: "Casos Confirmados (AVCi)", valores: [10, 9, 11, 10, 9, 9, 8, 9, 10, 10, 9, 10], total: 114, isTime: false },
-                    { nome: "Nº de Trombólises Realizadas", valores: [4, 3, 4, 4, 3, 4, 2, 3, 4, 4, 3, 4], total: 42, isTime: false },
-                    { nome: "Nº de Óbitos Hospitalares (AVCi)", valores: [1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0], total: 7, isTime: false },
-                    { nome: "Tempo Porta-TC (Mediana - min)", valores: [24, 23, 21, 25, 22, 20, 24, 22, 21, 23, 22, 22], total: 22, isTime: true },
-                    { nome: "Tempo Porta-Agulha (Mediana - min)", valores: [58, 62, 54, 59, 56, 52, 57, 55, 53, 56, 54, 55], total: 55, isTime: true }
-                ]
-            },
-            "2026": {
-                kpis: { prod: 52, conf: 34, letalidade: "5.8%", obitos: 2, adesao: 94, tc: 19, agulha: 48, balao: 92 },
-                meses: ["Jan", "Fev", "Mar"],
-                tcMedianas: [20, 19, 18],
-                agulhaMedianas: [50, 48, 46],
-                adesaoPreenchimento: [92, 95, 96],
-                permanenciaDias: [7.2, 7.0, 6.8],
-                linhasTabela: [
-                    { nome: "Nº de Protocolos Abertos", valores: [17, 15, 20], total: 52, isTime: false },
-                    { nome: "Casos Confirmados (AVCi)", valores: [11, 10, 13], total: 34, isTime: false },
-                    { nome: "Nº de Trombólises Realizadas", valores: [4, 4, 5], total: 13, isTime: false },
-                    { nome: "Nº de Óbitos Hospitalares (AVCi)", valores: [1, 0, 1], total: 2, isTime: false },
-                    { nome: "Tempo Porta-TC (Mediana - min)", valores: [20, 19, 18], total: 19, isTime: true },
-                    { nome: "Tempo Porta-Agulha (Mediana - min)", valores: [50, 48, 46], total: 48, isTime: true }
-                ]
-            }
+        // Array de Dados Mestre Estritamente Preservado do Origem
+        const rawData = [
+            { id: "9511639", conv: "AMIL", esp: "GERIATRIA", tempo: "3d 01h 02m", h: 73.03, alta: "0 h" },
+            { id: "9511964", conv: "CAPESESP - CAPESAUDE", esp: "GERIATRIA", tempo: "1d 21h 54m", h: 45.90, alta: "0 h" },
+            { id: "9513927", conv: "AMIL", esp: "CARDIOLOGIA", tempo: "0d 21h 15m", h: 21.25, alta: "0 h" },
+            { id: "9514101", conv: "UNIMED", esp: "ANGIOLOGIA", tempo: "0d 16h 22m", h: 16.37, alta: "0 h" },
+            { id: "9514113", conv: "UNIMED", esp: "CARDIOLOGIA", tempo: "0d 15h 36m", h: 15.60, alta: "0 h" },
+            { id: "9514135", conv: "GEAP", esp: "CLINICA MEDICA", tempo: "0d 13h 34m", h: 13.57, alta: "0 h" },
+            { id: "9514161", conv: "MARINHA DO BRASIL - FUSMA", esp: "GERIATRIA", tempo: "0d 10h 23m", h: 10.38, alta: "0 h" },
+            { id: "9514167", conv: "FUNCEF - CAIXA ECONOMICA FEDER", esp: "CLINICA MEDICA", tempo: "0d 08h 56m", h: 8.93, alta: "0 h" },
+            { id: "9514706", conv: "ASSEFAZ - MINISTERIO DA FAZEND", esp: "ORTOPEDIA/TRAUMATOLOGIA", tempo: "0d 04h 59m", h: 4.98, alta: "0 h" },
+            { id: "9514759", conv: "UNIMED", esp: "CARDIOLOGIA", tempo: "0d 04h 47m", h: 4.78, alta: "0 h" },
+            { id: "9514837", conv: "UNIMED", esp: "MEDICINA HIPERBARICA", tempo: "0d 04h 31m", h: 4.52, alta: "0 h" }
+        ];
+
+        // Estado Global da Aplicação Conectada
+        let appState = {
+            data: [...rawData].sort((a,b) => b.h - a.h),
+            filteredData: [...rawData].sort((a,b) => b.h - a.h),
+            statusFilter: 'ALL',
+            searchQuery: '',
+            currentPage: 1,
+            itemsPerPage: 5,
+            charts: { convenio: null, especialidade: null }
         };
 
-        // Instâncias Globais dos Gráficos para Destruição/Atualização limpa
-        let chartEvolucaoInstance = null;
-        let chartQualidadeInstance = null;
-        let chartPermanenciaInstance = null;
-
-        // Alternância Inteligente de Abas
-        function switchTab(tabId) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            document.getElementById('section-' + tabId).classList.remove('hidden');
-
-            document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.classList.remove('bg-white', 'text-navy-900', 'shadow-sm');
-                btn.classList.add('text-slate-600', 'hover:text-navy-900');
-            });
-
-            const currentBtn = document.getElementById('tab-' + tabId);
-            currentBtn.classList.remove('text-slate-600', 'hover:text-navy-900');
-            currentBtn.classList.add('bg-white', 'text-navy-900', 'shadow-sm');
-        }
-
-        // Listener reativo para alterações nos filtros
-        function onFiltroAlterado() {
-            const anoSelect = document.getElementById('filtro-ano').value;
-            const mesSelect = document.getElementById('filtro-mes').value;
-
-            // Tratamento visual para o ano parcial de 2026
-            if (anoSelect === "2026") {
-                document.querySelectorAll('.opt-2026-hidden').forEach(el => el.setAttribute('disabled', 'true'));
-                document.querySelectorAll('.col-2026-hidden').forEach(el => el.classList.add('hidden'));
-                if (["Jan", "Fev", "Mar"].indexOf(mesSelect) === -1 && mesSelect !== "todos") {
-                    document.getElementById('filtro-mes').value = "todos";
-                }
-            } else {
-                document.querySelectorAll('.opt-2026-hidden').forEach(el => el.removeAttribute('disabled'));
-                document.querySelectorAll('.col-2026-hidden').forEach(el => el.classList.remove('hidden'));
-            }
-
-            renderDashboard(anoSelect, document.getElementById('filtro-mes').value);
-        }
-
-        // Função de renderização core dos KPIs e Elementos Gráficos
-        function renderDashboard(ano, mes) {
-            document.getElementById('tabela-titulo-ano').innerText = `Ano: ${ano === 'todos' ? 'Consolidado' : ano}`;
-            
-            const baseData = DATA_STORE[ano];
-            let kpis = { ...baseData.kpis };
-            let mesesLabels = [...baseData.meses];
-            let tcData = [...baseData.tcMedianas];
-            let agulhaData = [...baseData.agulhaMedianas];
-            let adesaoData = [...baseData.adesaoPreenchimento];
-            let permData = [...baseData.permanenciaDias];
-
-            // Se um mês específico for selecionado, recalcula dinamicamente os cards de KPI baseados no índice
-            if (mes !== "todos") {
-                const idx = baseData.meses.indexOf(mes);
-                if (idx !== -1) {
-                    mesesLabels = [mes];
-                    tcData = [baseData.tcMedianas[idx]];
-                    agulhaData = [baseData.agulhaMedianas[idx]];
-                    adesaoData = [baseData.adesaoPreenchimento[idx]];
-                    permData = [baseData.permanenciaDias[idx]];
-
-                    // Filtros dinâmicos aplicados às linhas
-                    kpis.prod = baseData.linhasTabela[0].valores[idx];
-                    kpis.conf = baseData.linhasTabela[1].valores[idx];
-                    kpis.obitos = baseData.linhasTabela[3].valores[idx];
-                    kpis.letalidade = kpis.conf > 0 ? ((kpis.obitos / kpis.conf) * 100).toFixed(1) + "%" : "0.0%";
-                    kpis.adesao = baseData.adesaoPreenchimento[idx];
-                    kpis.tc = baseData.tcMedianas[idx];
-                    kpis.agulha = baseData.agulhaMedianas[idx];
-                }
-            }
-
-            // Injeção de Valores nos Elementos HTML
-            document.getElementById('kpi-protocolos').innerText = kpis.prod;
-            document.getElementById('kpi-confirmados').innerText = kpis.conf;
-            document.getElementById('kpi-pct-confirmados').innerText = kpis.prod > 0 ? Math.round((kpis.conf / kpis.prod) * 100) + "%" : "0%";
-            document.getElementById('kpi-letalidade').innerText = kpis.letalidade;
-            document.getElementById('kpi-obitos').innerText = `(${kpis.obitos} ${kpis.obitos === 1 ? 'óbito' : 'óbitos'})`;
-            document.getElementById('kpi-adesao').innerText = kpis.adesao + "%";
-
-            // Atualização dos Tempos de Resposta com tratamento de cor Dinâmico baseados nas Metas
-            document.getElementById('tempo-tc-valor').innerText = kpis.tc;
-            const tcBar = document.getElementById('tempo-tc-bar');
-            tcBar.style.width = Math.min((kpis.tc / 25) * 100, 100) + "%";
-            if (kpis.tc <= 25) {
-                tcBar.className = "h-2 rounded-full transition-all duration-500 bg-emerald-500";
-                document.getElementById('tempo-tc-status').innerHTML = `<span class="text-emerald-600 font-semibold">✔ Dentro da meta recomendada</span>`;
-            } else {
-                tcBar.className = "h-2 rounded-full transition-all duration-500 bg-orange-500";
-                document.getElementById('tempo-tc-status').innerHTML = `<span class="text-orange-600 font-semibold">⚠ Acima da meta (Gargalo estrutural)</span>`;
-            }
-
-            document.getElementById('tempo-agulha-valor').innerText = kpis.agulha;
-            const agulhaBar = document.getElementById('tempo-agulha-bar');
-            agulhaBar.style.width = Math.min((kpis.agulha / 60) * 100, 100) + "%";
-            if (kpis.agulha <= 60) {
-                agulhaBar.className = "h-2 rounded-full transition-all duration-500 bg-emerald-500";
-                document.getElementById('tempo-agulha-status').innerHTML = `<span class="text-emerald-600 font-semibold">✔ Eficiência assistencial atingida</span>`;
-            } else {
-                agulhaBar.className = "h-2 rounded-full transition-all duration-500 bg-orange-500";
-                document.getElementById('tempo-agulha-status').innerHTML = `<span class="text-orange-600 font-semibold">⚠ Alerta: Janela terapêutica estendida</span>`;
-            }
-
-            document.getElementById('tempo-balao-valor').innerText = kpis.tempoBalao || kpis.balao;
-            const balaoBar = document.getElementById('tempo-balao-bar');
-            balaoBar.style.width = "75%";
-            balaoBar.className = "h-2 rounded-full bg-emerald-500";
-            document.getElementById('tempo-balao-status').innerHTML = `<span class="text-emerald-600 font-semibold">✔ Fluxo Hemodinâmico estável</span>`;
-
-            // Renderização da Tabela Dinâmica de Dados Gerais
-            renderTableRows(baseData, ano);
-
-            // Destruição de instâncias de gráficos antigos para prevenção de memory leak e bugs visuais de hover
-            if (chartEvolucaoInstance) chartEvolucaoInstance.destroy();
-            if (chartQualidadeInstance) chartQualidadeInstance.destroy();
-            if (chartPermanenciaInstance) chartPermanenciaInstance.destroy();
-
-            // Gráfico 1: Evolução Mensal dos Tempos
-            chartEvolucaoInstance = new Chart(document.getElementById('chartEvolucaoTempos').getContext('2d'), {
-                type: 'line',
-                data: {
-                    labels: mesesLabels,
-                    datasets: [
-                        { label: 'Tempo Porta-TC', data: tcData, borderColor: '#1e40af', backgroundColor: 'transparent', borderWidth: 2.5, tension: 0.2 },
-                        { label: 'Tempo Porta-Agulha', data: agulhaData, borderColor: '#c2410c', backgroundColor: 'transparent', borderWidth: 2.5, tension: 0.2 },
-                        { label: 'Meta TC (25 min)', data: Array(mesesLabels.length).fill(25), borderColor: '#cbd5e1', borderDash: [5, 5], pointStyle: 'none', pointRadius: 0, fill: false },
-                        { label: 'Meta Agulha (60 min)', data: Array(mesesLabels.length).fill(60), borderColor: '#94a3b8', borderDash: [5, 5], pointStyle: 'none', pointRadius: 0, fill: false }
-                    ]
-                },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 12, font: { size: 11 } } } } }
-            });
-
-            // Gráfico 2: Qualidade/Adesão dos Dados
-            chartQualidadeInstance = new Chart(document.getElementById('chartQualidadeDados').getContext('2d'), {
-                type: 'bar',
-                data: {
-                    labels: mesesLabels,
-                    datasets: [{ label: '% Adesão JOIN', data: adesaoData, backgroundColor: '#0d9488', borderRadius: 6 }]
-                },
-                options: { responsive: true, maintainAspectRatio: false, scales: { y: { max: 100, ticks: { callback: v => v + '%' } } } }
-            });
-
-            // Gráfico 3: Tempo de Permanência Hospitalar
-            chartPermanenciaInstance = new Chart(document.getElementById('chartTempoPermanencia').getContext('2d'), {
-                type: 'line',
-                data: {
-                    labels: mesesLabels,
-                    datasets: [
-                        { label: 'Mediana Internação', data: permData, borderColor: '#e11d48', backgroundColor: 'rgba(225, 29, 72, 0.05)', fill: true, borderWidth: 2.5, tension: 0.15 },
-                        { label: 'Benchmark ANAPH (5 dias)', data: Array(mesesLabels.length).fill(5), borderColor: '#10b981', borderDash: [4, 4], pointRadius: 0, fill: false }
-                    ]
-                },
-                options: { responsive: true, maintainAspectRatio: false }
-            });
-        }
-
-        // Função auxiliar para montagem de linhas da tabela de indicadores
-        function renderTableRows(baseData, ano) {
-            const corpo = document.getElementById('tabela-dados-corpo');
-            corpo.innerHTML = "";
-
-            baseData.linhasTabela.forEach(row => {
-                let htmlRow = `<tr class="hover:bg-slate-50/80 transition-colors">`;
-                htmlRow += `<td class="p-3 pl-5 font-medium text-slate-900">${row.nome}</td>`;
-                
-                row.valores.forEach(val => {
-                    htmlRow += `<td class="p-3 text-center">${val}</td>`;
-                });
-
-                // Adiciona colunas vazias se o ano for parcial (2026) para preservar o grid visual da tabela
-                if (ano === "2026") {
-                    for(let i = 0; i < 9; i++) {
-                        htmlRow += `<td class="p-3 text-center text-slate-300">-</td>`;
-                    }
-                }
-
-                htmlRow += `<td class="p-3 text-center font-bold bg-slate-50 border-l border-slate-200 pr-5 text-navy-900">${row.total}${row.isTime ? ' min' : ''}</td>`;
-                htmlRow += `</tr>`;
-                corpo.innerHTML += htmlRow;
-            });
-        }
-
-        // Inicialização do Painel
+        // Inicializador com Simulação de Conectividade de Carga (Skeleton Layer Control)
         window.addEventListener('DOMContentLoaded', () => {
-            feather.replace(); // Renderiza todos os ícones declarados nos atributos data-feather
-            onFiltroAlterado(); // Renderiza a carga inicial baseada no ano padrão (2025)
+            setTimeout(() => {
+                document.getElementById('skeleton-loader').classList.add('hidden');
+                const content = document.getElementById('dashboard-content');
+                content.classList.remove('hidden');
+                setTimeout(() => content.classList.remove('opacity-0'), 50);
+                
+                initCharts();
+                updateDashboard();
+                showToast("Dados operacionais sincronizados com o DW com sucesso.", "success");
+            }, 850); 
         });
+
+        // Alternância de Visibilidade do Menu Mobile (Drawer Layout)
+        function toggleMobileMenu() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        // Fluxo Unidirecional de Atualização do Dashboard
+        function updateDashboard() {
+            applyFilters();
+            renderKPIs();
+            renderTables();
+            renderPagination();
+            updateCharts();
+        }
+
+        // Lógica de Filtros Combinados (Input Search + Pills de Status)
+        function applyFilters() {
+            appState.filteredData = appState.data.filter(item => {
+                const searchStr = `${item.id} ${item.conv} ${item.esp}`.toLowerCase();
+                const matchesSearch = searchStr.includes(appState.searchQuery);
+                
+                let matchesStatus = true;
+                if (appState.statusFilter === 'CRITICO') matchesStatus = item.h >= 24;
+                else if (appState.statusFilter === 'ATENCAO') matchesStatus = item.h >= 12 && item.h < 24;
+                else if (appState.statusFilter === 'ESTAVEL') matchesStatus = item.h < 12;
+
+                return matchesSearch && matchesStatus;
+            });
+            
+            // Tratamento de borda para paginação estourada após refinar filtros
+            const maxPage = Math.ceil(appState.filteredData.length / appState.itemsPerPage) || 1;
+            if (appState.currentPage > maxPage) appState.currentPage = 1;
+        }
+
+        function handleFilterChange() {
+            appState.searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+            updateDashboard();
+        }
+
+        function setStatusFilter(status) {
+            appState.statusFilter = status;
+            ['all', 'critico', 'atencao', 'estavel'].forEach(type => {
+                const btn = document.getElementById(`filter-${type}`);
+                if (type === status.toLowerCase()) {
+                    btn.className = "px-4 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white shadow-sm transition-all";
+                } else {
+                    btn.className = "px-4 py-2 text-xs font-bold rounded-xl bg-slate-50 text-slate-600 hover:bg-slate-100 transition-all";
+                }
+            });
+            updateDashboard();
+        }
+
+        // Cálculo de Métricas Inteligentes dos KPIs
+        function renderKPIs() {
+            const total = appState.filteredData.length;
+            const somaHoras = appState.filteredData.reduce((acc, curr) => acc + curr.h, 0);
+            const media = total > 0 ? (somaHoras / total).toFixed(1) : "0.0";
+            const criticos = appState.filteredData.filter(p => p.h >= 24).length;
+
+            const counts = {};
+            let maiorGargalo = "Nenhum";
+            let max = 0;
+            appState.filteredData.forEach(p => {
+                counts[p.esp] = (counts[p.esp] || 0) + 1;
+                if(counts[p.esp] > max) { max = counts[p.esp]; maiorGargalo = p.esp; }
+            });
+
+            document.getElementById("kpi-total").innerText = total;
+            document.getElementById("kpi-media").innerText = `${media}h`;
+            document.getElementById("kpi-criticos").innerText = criticos;
+            document.getElementById("kpi-gargalo").innerText = maiorGargalo;
+        }
+
+        // Criação de Tags Visuais de Criticidade
+        function getStatusBadge(h) {
+            if (h >= 24) return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-100 shadow-sm"><span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>CRÍTICO</span>`;
+            if (h >= 12) return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-100"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>ATENÇÃO</span>`;
+            return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-50 text-slate-600 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>ESTÁVEL</span>`;
+        }
+
+        // Renderização Condicional Inteligente (Desktop Table vs Mobile Cards)
+        function renderTables() {
+            const start = (appState.currentPage - 1) * appState.itemsPerPage;
+            const end = start + appState.itemsPerPage;
+            const paginatedItems = appState.filteredData.slice(start, end);
+
+            const desktopBody = document.getElementById("desktop-table-body");
+            const mobileList = document.getElementById("mobile-card-list");
+
+            desktopBody.innerHTML = "";
+            mobileList.innerHTML = "";
+
+            if (paginatedItems.length === 0) {
+                const emptyState = `<div class="p-8 text-center text-slate-400 text-xs font-semibold">Nenhum atendimento localizado com os parâmetros aplicados.</div>`;
+                mobileList.innerHTML = emptyState;
+                desktopBody.innerHTML = `<tr><td colspan="5">${emptyState}</td></tr>`;
+                return;
+            }
+
+            paginatedItems.forEach(item => {
+                // Montagem do Corpo Desktop (HTML Table Padrão)
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-slate-50/80 transition-colors cursor-pointer group";
+                tr.onclick = () => openModal(item.id);
+                tr.innerHTML = `
+                    <td class="px-6 py-4 text-xs font-bold text-slate-900">#${item.id}</td>
+                    <td class="px-6 py-4 text-xs font-semibold text-slate-500 max-w-[140px] truncate">${item.conv}</td>
+                    <td class="px-6 py-4"><span class="bg-slate-100 text-slate-700 text-[10px] font-bold px-2 py-1 rounded-md uppercase">${item.esp}</span></td>
+                    <td class="px-6 py-4">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold text-slate-800">${item.tempo}</span>
+                            <span class="text-[9px] text-slate-400 font-medium">${item.h.toFixed(2)}h acumuladas</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 text-center">${getStatusBadge(item.h)}</td>
+                `;
+                desktopBody.appendChild(tr);
+
+                // Montagem Estrutural Mobile (Card Layout Fluido)
+                const card = document.createElement("div");
+                card.className = "bg-white border border-slate-200/60 rounded-xl p-4 space-y-3.5 shadow-sm active:bg-slate-50 transition-all";
+                card.onclick = () => openModal(item.id);
+                card.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-extrabold text-slate-900">#${item.id}</span>
+                        ${getStatusBadge(item.h)}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-[11px]">
+                        <div>
+                            <span class="text-slate-400 font-bold block uppercase tracking-wide">Convênio</span>
+                            <span class="font-bold text-slate-700 truncate block max-w-[110px]">${item.conv}</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 font-bold block uppercase tracking-wide">Especialidade</span>
+                            <span class="font-bold text-slate-700 truncate block max-w-[110px]">${item.esp}</span>
+                        </div>
+                    </div>
+                    <div class="pt-2.5 border-t border-slate-100 flex justify-between items-center text-[11px]">
+                        <span class="text-slate-400 font-medium">Tempo de Permanência:</span>
+                        <span class="font-bold text-slate-900 bg-slate-50 px-2 py-0.5 rounded border border-slate-200/40">${item.tempo}</span>
+                    </div>
+                `;
+                mobileList.appendChild(card);
+            });
+        }
+
+        // Controle da Paginação
+        function renderPagination() {
+            const totalItems = appState.filteredData.length;
+            const maxPage = Math.ceil(totalItems / appState.itemsPerPage) || 1;
+            const startIdx = totalItems === 0 ? 0 : (appState.currentPage - 1) * appState.itemsPerPage + 1;
+            const endIdx = Math.min(appState.currentPage * appState.itemsPerPage, totalItems);
+
+            document.getElementById("pagination-info").innerText = `Mostrando ${startIdx}-${endIdx} de ${totalItems}`;
+            document.getElementById("btn-prev").disabled = appState.currentPage === 1;
+            document.getElementById("btn-next").disabled = appState.currentPage === maxPage;
+        }
+
+        function prevPage() { if (appState.currentPage > 1) { appState.currentPage--; updateDashboard(); } }
+        function nextPage() { const maxPage = Math.ceil(appState.filteredData.length / appState.itemsPerPage); if (appState.currentPage < maxPage) { appState.currentPage++; updateDashboard(); } }
+
+        // Inicialização de Instâncias Gráficas (Chart.js)
+        function initCharts() {
+            const ctxConv = document.getElementById('domChartConvenio').getContext('2d');
+            appState.charts.convenio = new Chart(ctxConv, {
+                type: 'doughnut',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: ['#0f172a', '#e11d48', '#0891b2', '#4f46e5', '#f59e0b', '#10b981'], borderWidth: 2, borderColor: '#ffffff' }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 9, weight: '700', family: 'Inter' }, color: '#475569' } } }, cutout: '74%' }
+            });
+
+            const ctxEsp = document.getElementById('domChartEspecialidade').getContext('2d');
+            appState.charts.especialidade = new Chart(ctxEsp, {
+                type: 'bar',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: 'rgba(225, 29, 72, 0.9)', hoverBackgroundColor: '#e11d48', borderRadius: 6, barThickness: 12 }] },
+                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { stepSize: 1, font: { size: 9, weight: '600' }, color: '#64748b' } }, y: { grid: { display: false }, ticks: { font: { size: 9, weight: '700' }, color: '#334155' } } } }
+            });
+        }
+
+        // Reatualização de Dados de Vetor nos Gráficos Ativos
+        function updateCharts() {
+            if (!appState.charts.convenio || !appState.charts.especialidade) return;
+
+            // Mapeamento Agrupado de Convênios
+            const convCounts = {};
+            appState.filteredData.forEach(p => convCounts[p.conv] = (convCounts[p.conv] || 0) + 1);
+            const labelsConv = Object.keys(convCounts);
+            const dataConv = Object.values(convCounts);
+
+            appState.charts.convenio.data.labels = labelsConv;
+            appState.charts.convenio.data.datasets[0].data = dataConv;
+            appState.charts.convenio.update();
+            document.getElementById("chart-conv-total").innerText = `${labelsConv.length} Convênios`;
+
+            // Mapeamento Agrupado de Especialidades (Top 5)
+            const espCounts = {};
+            appState.filteredData.forEach(p => espCounts[p.esp] = (espCounts[p.esp] || 0) + 1);
+            const sortedEsp = Object.entries(espCounts).sort((a,b) => b[1] - a[1]).slice(0, 5);
+            const labelsEsp = sortedEsp.map(item => item[0]);
+            const dataEsp = sortedEsp.map(item => item[1]);
+
+            appState.charts.especialidade.data.labels = labelsEsp;
+            appState.charts.especialidade.data.datasets[0].data = dataEsp;
+            appState.charts.especialidade.update();
+            document.getElementById("chart-esp-total").innerText = `${Object.keys(espCounts).length} Especialidades`;
+        }
+
+        // Mecanismo de Abertura/Fechamento do Modal SaaS
+        function openModal(id) {
+            const patient = appState.data.find(p => p.id === id);
+            if (!patient) return;
+
+            document.getElementById("modal-patient-id").innerText = `Atendimento #${patient.id}`;
+            document.getElementById("modal-conv").innerText = patient.conv;
+            document.getElementById("modal-esp").innerText = patient.esp;
+            document.getElementById("modal-tempo").innerText = patient.tempo;
+            document.getElementById("modal-horas").innerText = `${patient.h.toFixed(2)} horas ativas`;
+
+            const modal = document.getElementById("patient-modal");
+            modal.classList.remove("opacity-0", "pointer-events-none");
+            modal.querySelector(".max-w-md").classList.remove("scale-95");
+        }
+
+        function closeModal() {
+            const modal = document.getElementById("patient-modal");
+            modal.classList.add("opacity-0", "pointer-events-none");
+            modal.querySelector(".max-w-md").classList.add("scale-95");
+        }
+
+        function triggerAction(message) {
+            closeModal();
+            showToast(message, "success");
+        }
+
+        // Sistema Programático de Toasts Elegantes
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            
+            let bgStyle = "bg-slate-900 border-slate-800 text-white";
+            if (type === "success") bgStyle = "bg-emerald-950 border-emerald-800/80 text-emerald-200";
+            if (type === "info") bgStyle = "bg-blue-950 border-blue-800/80 text-blue-200";
+
+            toast.className = `flex items-center gap-3 px-4 py-3.5 rounded-xl border shadow-premium ${bgStyle} transform translate-y-2 opacity-0 transition-all duration-300 text-xs font-semibold tracking-wide`;
+            toast.innerHTML = `
+                <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span class="flex-1">${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove("translate-y-2", "opacity-0"), 10);
+            
+            setTimeout(() => {
+                toast.classList.add("opacity-0", "translate-y-1");
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
     </script>
 </body>
 </html>
